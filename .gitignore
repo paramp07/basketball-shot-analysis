@@ -1,0 +1,13 @@
+# Ignore Python cache files
+__pycache__/
+
+# Ignore a specific folder
+_rev1/
+
+# Ignore your AI-basketball-analysis folder
+AI-basketball-analysis/
+
+# Ignore all mp4 files
+*.mp4
+
+mp_env/

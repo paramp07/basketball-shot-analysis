@@ -1,0 +1,52 @@
+I need this program to take in a video and analyze it and track the player pose positions and ball position and hoop position. It needs to check if the video records a score or a miss and needs to output that aswell as number of shots taken, Upper-body joints (most important for shooting)
+
+Wrist (shooting hand)
+
+Elbow (shooting arm)
+
+Shoulder (shooting side)
+
+Non-shooting hand wrist/elbow (guide hand)
+
+Head / eyes (gaze stability)
+
+Lower-body joints (for power & consistency)
+
+Hips
+
+Knees
+
+Ankles
+
+Feet angle
+
+Each joint gives you:
+
+(x, y) or (x, y, z)
+
+Confidence score
+
+Frame timestamp
+Elbow angle at release
+
+Wrist angle at release
+
+Release height (hand → floor)
+
+Shot line angle vs hoop
+
+Knee bend at load
+
+Elbow angular velocity
+
+Wrist angular velocity
+
+Time from knee extension → release
+
+Balance offset (COM vs feet)
+
+Ball release angle
+
+additionally it should output a xy graph of the ball psotion and hoop and make the ball oragne when a shot is detected
+output timestamps of shot duration from release to contact wth hoop or ground.
+
