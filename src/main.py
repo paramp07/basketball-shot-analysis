@@ -73,9 +73,9 @@ def main():
     fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
     print(f'Opened video: {video_path} (width={width}, height={height}, fps={fps})')
 
-    # storage
-    ball_positions = []
-    hoop_positions = []
+    # storage (per-frame records so we can align with frames even when no detection)
+    ball_positions = []   # list of {"frame": int, "position": [x, y] or None}
+    hoop_positions = []   # list of {"frame": int, "position": [x, y] or None}
     shots_recorded = []
     pose_sequence = []
 
@@ -97,45 +97,65 @@ def main():
         # ball
         ball_center = None
         ball_ymin = None
+        ball_record = {"frame": frame_idx, "position": None}
         if dets.get('ball'):
             xmin, ymin, xmax, ymax = dets['ball']['bbox']
             ball_center = ((xmin + xmax) // 2, (ymin + ymax) // 2)
             ball_ymin = int(ymin)
-            ball_positions.append(list(ball_center))
+            ball_record["position"] = [int(ball_center[0]), int(ball_center[1])]
             add_detection(traj, [xmin, ymin, xmax, ymax], frame_idx)
+        ball_positions.append(ball_record)
 
         # hoop
         hoop_bbox = None
+        hoop_record = {"frame": frame_idx, "position": None}
         if dets.get('hoop'):
             xmin, ymin, xmax, ymax = dets['hoop']['bbox']
             hoop_bbox = {'xmin': int(xmin), 'ymin': int(ymin), 'xmax': int(xmax), 'ymax': int(ymax)}
-            hoop_positions.append([ (xmin + xmax) // 2, (ymin + ymax) // 2 ])
+            hoop_center = ((xmin + xmax) // 2, (ymin + ymax) // 2)
+            hoop_record["position"] = [int(hoop_center[0]), int(hoop_center[1])]
+        hoop_positions.append(hoop_record)
 
-        # pose and ball-in-hand check (optional)
+        # ball in hand and pose extraction
         ball_in_hand = None
         try:
             pose_data = extract_frame_pose(frame)
-
-            frame_entry = {"frame": frame_idx, "pose": pose_data}
-
-            if pose_data is not None and ball_center is not None:
-                # Check if wrist is close to ball (simple distance threshold)
-                wrist = pose_data.get("wrist")
-                if wrist:
-                    wx, wy, _ = wrist
-                    bx, by = ball_center
-                    dist = ((wx - bx) ** 2 + (wy - by) ** 2) ** 0.5
-                    ball_in_hand = dist < 120.0
-
-            pose_sequence.append(frame_entry)
-
-        except Exception as e:
-            # If pose extraction fails, store frame with pose as None
-            ball_in_hand = None
-            pose_sequence.append({"frame": frame_idx, "pose": None})
-
-
         
+            frame_entry = {"frame": frame_idx, "pose": pose_data}
+        
+            if pose_data is not None and ball_center is not None:
+                # Check which wrist is closer to the ball
+                left_wrist = pose_data.get("left_wrist")
+                right_wrist = pose_data.get("right_wrist")
+                wrist_to_use = None
+        
+                distances = []
+                if left_wrist is not None:
+                    lx, ly = left_wrist[:2]  # Only unpack x, y (ignore confidence if present)
+                    distances.append(((lx - ball_center[0])**2 + (ly - ball_center[1])**2)**0.5)
+                else:
+                    distances.append(float('inf'))
+
+                if right_wrist is not None:
+                    rx, ry = right_wrist[:2]  # Only unpack x, y (ignore confidence if present)
+                    distances.append(((rx - ball_center[0])**2 + (ry - ball_center[1])**2)**0.5)
+                else:
+                    distances.append(float('inf'))
+        
+                # Pick the closer wrist; force native bool to avoid numpy.bool_ in JSON
+                min_dist = min(distances)
+                ball_in_hand = bool(min_dist < 120.0)
+        
+            # Optionally store ball_in_hand in the frame_entry
+            frame_entry["ball_in_hand"] = ball_in_hand
+        
+            pose_sequence.append(frame_entry)
+        
+        except Exception as e:
+            print(f"Frame {frame_idx} error: {e}")
+            # Even if error, store False
+            frame_entry = {"frame": frame_idx, "pose": None, "ball_in_hand": False}
+            pose_sequence.append(frame_entry)
 
         out = shot_mgr.update(ball_center, ball_ymin, hoop_bbox, ball_in_hand, frame_idx)
         if out.get('shot_finished'):

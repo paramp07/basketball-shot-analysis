@@ -25,9 +25,12 @@ def extract_pose_keypoints(pose, frame):
 
     Returns:
         dict with keys:
-        'shoulder', 'elbow', 'wrist', 'hip', 'knee', 'ankle'
-        mapped to np.array([x, y]) in pixel coordinates,
-        or None if pose not detected.
+        'left_shoulder', 'right_shoulder', 'left_elbow', 'right_elbow',
+        'left_wrist', 'right_wrist', 'left_hip', 'right_hip',
+        'left_knee', 'right_knee', 'left_ankle', 'right_ankle',
+        'nose' (for head estimation)
+        Each value is np.array([x, y]) in pixel coordinates,
+        or None if landmark not detected.
     """
     if pose is None:
         return None
@@ -45,40 +48,25 @@ def extract_pose_keypoints(pose, frame):
         lm = landmarks[idx]
         return np.array([lm.x * w, lm.y * h], dtype=float)
 
-    # Landmark indices
     idx = mp_pose.PoseLandmark
 
-    ls, rs = to_xy(idx.LEFT_SHOULDER), to_xy(idx.RIGHT_SHOULDER)
-    le, re = to_xy(idx.LEFT_ELBOW), to_xy(idx.RIGHT_ELBOW)
-    lw, rw = to_xy(idx.LEFT_WRIST), to_xy(idx.RIGHT_WRIST)
-    lhip, rhip = to_xy(idx.LEFT_HIP), to_xy(idx.RIGHT_HIP)
-    lk, rk = to_xy(idx.LEFT_KNEE), to_xy(idx.RIGHT_KNEE)
-    la, ra = to_xy(idx.LEFT_ANKLE), to_xy(idx.RIGHT_ANKLE)
-
-    # Choose shooting arm (higher wrist = smaller y)
-    use_left = lw[1] < rw[1]
-
-    if use_left:
-        pose_dict = {
-            "shoulder": ls,
-            "elbow": le,
-            "wrist": lw,
-            "hip": lhip,
-            "knee": lk,
-            "ankle": la,
-        }
-    else:
-        pose_dict = {
-            "shoulder": rs,
-            "elbow": re,
-            "wrist": rw,
-            "hip": rhip,
-            "knee": rk,
-            "ankle": ra,
-        }
+    pose_dict = {
+        "left_shoulder": to_xy(idx.LEFT_SHOULDER),
+        "right_shoulder": to_xy(idx.RIGHT_SHOULDER),
+        "left_elbow": to_xy(idx.LEFT_ELBOW),
+        "right_elbow": to_xy(idx.RIGHT_ELBOW),
+        "left_wrist": to_xy(idx.LEFT_WRIST),
+        "right_wrist": to_xy(idx.RIGHT_WRIST),
+        "left_hip": to_xy(idx.LEFT_HIP),
+        "right_hip": to_xy(idx.RIGHT_HIP),
+        "left_knee": to_xy(idx.LEFT_KNEE),
+        "right_knee": to_xy(idx.RIGHT_KNEE),
+        "left_ankle": to_xy(idx.LEFT_ANKLE),
+        "right_ankle": to_xy(idx.RIGHT_ANKLE),
+        "nose": to_xy(idx.NOSE)
+    }
 
     return pose_dict
-
 # -------------------- Pose Normalization --------------------
 def normalize_pose(pose):
     """
